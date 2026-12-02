@@ -1,75 +1,28 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PDF Voice Reader</title>
-
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-
 <style>
-body {
-  font-family: Arial, sans-serif;
-  background: #f1f4f9;
-  margin: 0;
-  padding: 15px;
-}
-.container {
-  max-width: 650px;
-  margin: auto;
-  background: white;
-  padding: 20px;
-  border-radius: 15px;
-}
-h1 {
-  text-align: center;
-  color: #2457a7;
-}
-button, select, input {
-  width: 100%;
-  padding: 12px;
-  margin: 7px 0;
-  box-sizing: border-box;
-  font-size: 16px;
-}
-button {
-  background: #2457a7;
-  color: white;
-  border: none;
-  border-radius: 8px;
-}
-textarea {
-  width: 100%;
-  height: 220px;
-  padding: 12px;
-  box-sizing: border-box;
-  font-size: 18px;
-  line-height: 1.8;
-  direction: auto;
-  text-align: start;
-}
-.info {
-  background: #eef3fc;
-  padding: 12px;
-  border-radius: 8px;
-  margin: 10px 0;
-}
+body{font-family:Arial,sans-serif;background:#f1f4f9;margin:0;padding:15px}
+.container{max-width:650px;margin:auto;background:#fff;padding:20px;border-radius:15px}
+h1{text-align:center;color:#2457a7}
+button,select,input[type=file],input[type=range]{width:100%;padding:12px;margin:7px 0;box-sizing:border-box;font-size:16px}
+button{background:#2457a7;color:#fff;border:none;border-radius:8px}
+textarea{width:100%;height:220px;padding:12px;box-sizing:border-box;font-size:18px;line-height:1.8;direction:auto;text-align:start}
+.info{background:#eef3fc;padding:12px;border-radius:8px;margin:10px 0}
+canvas{width:100%;border:1px solid #ccd;border-radius:8px;background:#fff}
+.chk{display:flex;gap:8px;align-items:center;margin:8px 0}
+.chk input{width:auto;margin:0}
 </style>
 </head>
-
 <body>
 <div class="container">
-
 <h1>📖 PDF Voice Reader</h1>
 <p style="text-align:center">قارئ الكتب الصوتي</p>
-
-<label>لغة الواجهة:</label>
-<select id="interfaceLanguage">
-<option value="ar">العربية</option>
-<option value="en">English</option>
-</select>
 
 <label>اختر ملف PDF:</label>
 <input type="file" id="file" accept=".pdf,application/pdf">
@@ -78,234 +31,278 @@ textarea {
 <button id="previous">الصفحة السابقة</button>
 <p id="pageInfo">لم يتم اختيار ملف</p>
 <button id="next">الصفحة التالية</button>
+<p>شكل الصفحة (ده اللي بيشوفه الـ OCR):</p>
+<canvas id="preview" width="10" height="10"></canvas>
 </div>
 
 <div class="info">
+<label>لغة الـ OCR:</label>
+<select id="ocrLang">
+<option value="ara">عربي فقط (الأدق للكتب العربية)</option>
+<option value="eng">English فقط</option>
+<option value="ara+eng">عربي + English</option>
+</select>
+<label>تحسين الصورة قبل الـ OCR:</label>
+<select id="enh">
+<option value="otsu">تلقائي (أبيض وأسود)</option>
+<option value="local">للصور المظللة أو المصورة بالكاميرا</option>
+<option value="none">بدون تحسين</option>
+</select>
+<label>شكل الصفحة:</label>
+<select id="psm">
+<option value="3">تلقائي</option>
+<option value="6">كتلة نص واحدة (غالبًا أحسن للكتب)</option>
+</select>
+<div class="chk"><input type="checkbox" id="force"><label for="force">الملف سكان: اعمل OCR دايمًا وتجاهل النص المدمج</label></div>
 <button id="extract">استخراج النص العادي</button>
-<button id="ocr">استخراج النص من الصور OCR</button>
+<button id="ocr">استخراج النص من الصورة OCR</button>
 <p id="ocrStatus">جاهز</p>
 </div>
 
-<label>النص المستخرج:</label>
+<label>النص المستخرج (تقدر تعدّله):</label>
 <textarea id="text" placeholder="سيظهر النص هنا..."></textarea>
 
 <label>لغة القراءة:</label>
 <select id="language">
-<option value="ar-SA">العربية</option>
-<option value="en-US">English</option>
+<option value="auto">تلقائي</option>
+<option value="ar">العربية</option>
+<option value="en">English</option>
 </select>
 
 <label>سرعة القراءة:</label>
 <input type="range" id="speed" min="0.6" max="1.5" step="0.1" value="1">
 
-<button id="read">🔊 ابدأ القراءة</button>
+<div class="chk"><input type="checkbox" id="auto" checked><label for="auto">كمّل للصفحات اللي بعدها تلقائيًا</label></div>
+
+<button id="read">🔊 ابدأ / كمّل القراءة</button>
 <button id="pause">⏸ إيقاف مؤقت</button>
-<button id="resume">▶ استكمال القراءة</button>
-<button id="stop">⏹ إيقاف القراءة</button>
-
+<button id="stop">⏹ إيقاف وإعادة</button>
 <p id="status">جاهز</p>
-
 </div>
 
 <script>
-pdfjsLib.GlobalWorkerOptions.workerSrc =
-'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+const $=id=>document.getElementById(id);
+let pdf=null,page=1,wp=null,wLang='',playing=false,token=0,chunks=[],ci=0,textPage=0,lock=null;
+const jobs=new Map();
+const setStatus=t=>{$('status').textContent=t};
+const setOcr=t=>{$('ocrStatus').textContent=t};
 
-let pdf = null;
-let page = 1;
-let ocrWorker = null;
-
-const textBox = document.getElementById('text');
-const status = document.getElementById('status');
-const ocrStatus = document.getElementById('ocrStatus');
-
-async function extractText() {
-  if (!pdf) return;
-
-  const p = await pdf.getPage(page);
-  const data = await p.getTextContent();
-
-  textBox.value = data.items
-    .map(item => item.str)
-    .filter(Boolean)
-    .join(' ');
-
-  updatePageInfo();
+function looksBroken(t){
+  const s=t.replace(/\s/g,'');
+  if(s.length<20)return true;
+  const good=(s.match(/[\u0600-\u06FFA-Za-z0-9.,;:!?()\-،؛؟"'%\/]/g)||[]).length;
+  return good/s.length<0.85;
 }
 
-function updatePageInfo() {
-  document.getElementById('pageInfo').textContent =
-    'الصفحة ' + page + ' من ' + pdf.numPages;
+/* ---------- تجهيز الصورة ---------- */
+async function renderCanvas(n,maxScale){
+  const p=await pdf.getPage(n);
+  const w=p.getViewport({scale:1}).width;
+  const scale=Math.max(1.5,Math.min(maxScale,2400/w));
+  const v=p.getViewport({scale});
+  const c=document.createElement('canvas');c.width=v.width;c.height=v.height;
+  const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+  await p.render({canvasContext:ctx,viewport:v}).promise;
+  return c;
 }
-
-document.getElementById('file').onchange = async function() {
-  const file = this.files[0];
-  if (!file) return;
-
-  try {
-    status.textContent = 'جاري فتح الملف...';
-
-    const buffer = await file.arrayBuffer();
-
-    pdf = await pdfjsLib.getDocument({
-      data: new Uint8Array(buffer)
-    }).promise;
-
-    page = 1;
-    await extractText();
-
-    status.textContent = 'تم فتح الملف بنجاح';
-  } catch (error) {
-    status.textContent = 'حدث خطأ في فتح الملف';
-    console.error(error);
-  }
-};
-
-document.getElementById('extract').onclick = async function() {
-  try {
-    await extractText();
-    status.textContent = 'تم استخراج النص';
-  } catch (error) {
-    status.textContent = 'تعذر استخراج النص';
-  }
-};
-
-document.getElementById('next').onclick = async function() {
-  if (pdf && page < pdf.numPages) {
-    page++;
-    await extractText();
-  }
-};
-
-document.getElementById('previous').onclick = async function() {
-  if (pdf && page > 1) {
-    page--;
-    await extractText();
-  }
-};
-
-// OCR: قراءة الصفحة المصورة
-document.getElementById('ocr').onclick = async function() {
-  if (!pdf) {
-    alert('اختر ملف PDF أولاً');
-    return;
-  }
-
-  try {
-    ocrStatus.textContent = 'جاري تجهيز الصفحة...';
-
-    const p = await pdf.getPage(page);
-    const viewport = p.getViewport({ scale: 2 });
-
-    const canvas = document.createElement('canvas');
-    const context = canvas.getContext('2d');
-
-    canvas.width = viewport.width;
-    canvas.height = viewport.height;
-
-    await p.render({
-      canvasContext: context,
-      viewport: viewport
-    }).promise;
-
-    ocrStatus.textContent = 'جاري تحميل محرك التعرف على النص...';
-
-    if (!ocrWorker) {
-      ocrWorker = await Tesseract.createWorker(
-        'ara+eng',
-        1,
-        {
-          logger: function(info) {
-            if (info.status) {
-              ocrStatus.textContent = info.status;
-            }
-          }
-        }
-      );
+function showPreview(c){
+  const pv=$('preview');pv.width=c.width;pv.height=c.height;
+  pv.getContext('2d').drawImage(c,0,0);
+}
+function enhance(c,mode){
+  if(mode==='none')return;
+  const ctx=c.getContext('2d'),W=c.width,H=c.height;
+  const img=ctx.getImageData(0,0,W,H),d=img.data;
+  const g=new Uint8Array(W*H),out=new Uint8Array(W*H);
+  for(let i=0,j=0;j<g.length;i+=4,j++)g[j]=(d[i]*0.299+d[i+1]*0.587+d[i+2]*0.114)|0;
+  if(mode==='local'){
+    const S=W+1,I=new Uint32Array(S*(H+1));
+    for(let y=0;y<H;y++){let row=0;for(let x=0;x<W;x++){row+=g[y*W+x];I[(y+1)*S+x+1]=I[y*S+x+1]+row}}
+    const r=Math.max(15,(W/32)|0);
+    for(let y=0;y<H;y++){
+      const y0=Math.max(0,y-r),y1=Math.min(H-1,y+r);
+      for(let x=0;x<W;x++){
+        const x0=Math.max(0,x-r),x1=Math.min(W-1,x+r);
+        const area=(x1-x0+1)*(y1-y0+1);
+        const s=I[(y1+1)*S+x1+1]-I[y0*S+x1+1]-I[(y1+1)*S+x0]+I[y0*S+x0];
+        out[y*W+x]=g[y*W+x]<(s/area)*0.85?0:255;
+      }
     }
-
-    ocrStatus.textContent = 'جاري التعرف على النص...';
-
-    const result = await ocrWorker.recognize(canvas);
-
-    textBox.value = result.data.text;
-    ocrStatus.textContent = 'تم استخراج النص من الصورة';
-
-  } catch (error) {
-    ocrStatus.textContent = 'حدث خطأ أثناء OCR';
-    console.error(error);
+  }else{
+    const hist=new Array(256).fill(0);
+    for(let i=0;i<g.length;i++)hist[g[i]]++;
+    const total=g.length;let sum=0;for(let i=0;i<256;i++)sum+=i*hist[i];
+    let sB=0,wB=0,max=0,th=128;
+    for(let i=0;i<256;i++){
+      wB+=hist[i];if(!wB)continue;
+      const wF=total-wB;if(!wF)break;
+      sB+=i*hist[i];
+      const mB=sB/wB,mF=(sum-sB)/wF,b=wB*wF*(mB-mF)*(mB-mF);
+      if(b>max){max=b;th=i}
+    }
+    for(let i=0;i<g.length;i++)out[i]=g[i]>th?255:0;
   }
-};
-
-// القراءة الصوتية
-function readText() {
-  const value = textBox.value.trim();
-
-  if (!value) {
-    alert('لا يوجد نص للقراءة');
-    return;
-  }
-
-  speechSynthesis.cancel();
-
-  const speech = new SpeechSynthesisUtterance(value);
-  const voices = speechSynthesis.getVoices();
-  const lang = document.getElementById('language').value;
-
-  speech.lang = lang;
-
-  const voice = voices.find(v =>
-    v.lang.toLowerCase().startsWith(lang.substring(0, 2).toLowerCase())
-  );
-
-  if (voice) speech.voice = voice;
-
-  speech.rate = Number(document.getElementById('speed').value);
-
-  speech.onstart = function() {
-    status.textContent = 'جاري القراءة...';
-  };
-
-  speech.onend = function() {
-    status.textContent = 'انتهت القراءة';
-  };
-
-  speech.onerror = function() {
-    status.textContent = 'حدث خطأ في الصوت';
-  };
-
-  speechSynthesis.speak(speech);
+  for(let i=0,j=0;j<out.length;i+=4,j++){d[i]=d[i+1]=d[i+2]=out[j];d[i+3]=255}
+  ctx.putImageData(img,0,0);
+}
+async function showPage(withPreview){
+  $('pageInfo').textContent='الصفحة '+page+' من '+pdf.numPages;
+  if(withPreview){try{showPreview(await renderCanvas(page,1.2))}catch(e){}}
 }
 
-document.getElementById('read').onclick = readText;
+/* ---------- استخراج النص ---------- */
+async function textLayer(n){
+  const p=await pdf.getPage(n),c=await p.getTextContent();let s='';
+  for(const it of c.items)s+=it.str+(it.hasEOL?' ':'');
+  return s.normalize('NFKC').replace(/\s+/g,' ').trim();
+}
+function getWorker(lang){
+  if(wp&&wLang===lang)return wp;
+  const old=wp;wLang=lang;
+  wp=(async()=>{
+    if(old){try{(await old).terminate()}catch(e){}}
+    return Tesseract.createWorker(lang,1,{logger:m=>{
+      if(m.status)setOcr(m.status+(m.progress?' '+Math.round(m.progress*100)+'%':''))}});
+  })();
+  return wp;
+}
+async function ocrPage(n,silent){
+  if(!silent)setOcr('جاري تجهيز الصفحة…');
+  const c=await renderCanvas(n,4);
+  enhance(c,$('enh').value);
+  if(!silent)showPreview(c);
+  const w=await getWorker($('ocrLang').value);
+  await w.setParameters({tessedit_pageseg_mode:$('psm').value,preserve_interword_spaces:'1'});
+  if(!silent)setOcr('جاري التعرف على النص…');
+  const r=await w.recognize(c);
+  if(!silent)setOcr('تم');
+  return r.data.text.replace(/\s+/g,' ').trim();
+}
+async function pageText(n,silent){
+  if(!$('force').checked){
+    const t=await textLayer(n);
+    if(!looksBroken(t))return t;
+  }
+  return ocrPage(n,silent);
+}
+function pageTextCached(n,silent){
+  if(jobs.has(n))return jobs.get(n);
+  const p=pageText(n,silent).catch(e=>{jobs.delete(n);throw e});
+  jobs.set(n,p);return p;
+}
+['ocrLang','enh','psm','force'].forEach(id=>{$(id).onchange=()=>jobs.clear()});
 
-document.getElementById('pause').onclick = function() {
-  speechSynthesis.pause();
-  status.textContent = 'تم إيقاف القراءة مؤقتاً';
+/* ---------- الملف والتنقل ---------- */
+$('file').onchange=async function(){
+  const f=this.files[0];if(!f)return;
+  pause();
+  try{
+    setStatus('جاري فتح الملف…');
+    pdf=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;
+    page=1;chunks=[];ci=0;textPage=0;jobs.clear();$('text').value='';
+    await showPage(true);
+    setStatus('تم فتح الملف. اضغط ابدأ القراءة');
+  }catch(e){setStatus('حدث خطأ في فتح الملف');console.error(e)}
 };
-
-document.getElementById('resume').onclick = function() {
-  speechSynthesis.resume();
-  status.textContent = 'تم استكمال القراءة';
+$('extract').onclick=async()=>{
+  if(!pdf)return alert('اختر ملف PDF أولاً');
+  const t=await textLayer(page);$('text').value=t;textPage=page;
+  setStatus(looksBroken(t)?'النص ده فاضي أو بايظ. الصفحة غالبًا صورة، جرّب زرار OCR':'تم استخراج النص');
 };
-
-document.getElementById('stop').onclick = function() {
-  speechSynthesis.cancel();
-  status.textContent = 'تم إيقاف القراءة';
+$('ocr').onclick=async()=>{
+  if(!pdf)return alert('اختر ملف PDF أولاً');
+  try{
+    const t=await ocrPage(page,false);
+    $('text').value=t;textPage=page;jobs.set(page,Promise.resolve(t));
+    setStatus(t?'تم استخراج النص من الصورة':'الـ OCR ما طلعش نص. جرّب تغيير إعدادات التحسين');
+  }catch(e){setOcr('حدث خطأ أثناء OCR');console.error(e)}
 };
+async function go(d){
+  if(!pdf)return;
+  pause();
+  page=Math.min(Math.max(page+d,1),pdf.numPages);
+  chunks=[];ci=0;textPage=0;$('text').value='';
+  await showPage(true);
+}
+$('next').onclick=()=>go(1);
+$('previous').onclick=()=>go(-1);
 
-// تغيير لغة الواجهة
-document.getElementById('interfaceLanguage').onchange = function() {
-  const english = this.value === 'en';
-  document.documentElement.lang = english ? 'en' : 'ar';
-  document.documentElement.dir = english ? 'ltr' : 'rtl';
-
-  document.querySelector('h1').textContent =
-    english ? 'PDF Voice Reader' : '📖 PDF Voice Reader';
-
-  document.querySelector('label[for="file"]');
-};
+/* ---------- القراءة الصوتية ---------- */
+function langOf(t){
+  const v=$('language').value;if(v!=='auto')return v;
+  const ar=(t.match(/[\u0600-\u06FF]/g)||[]).length,all=(t.match(/[A-Za-z\u0600-\u06FF]/g)||[]).length||1;
+  return ar/all>.5?'ar':'en';
+}
+function voiceFor(l){
+  const vs=speechSynthesis.getVoices();
+  return vs.find(v=>l==='ar'&&/^ar-EG/i.test(v.lang))||vs.find(v=>v.lang.toLowerCase().startsWith(l))||null;
+}
+function split(t){
+  const out=[];let cur='';
+  for(const s of t.split(/(?<=[.!?؟…])\s+/)){
+    if((cur+s).length>220&&cur){out.push(cur.trim());cur=''}
+    let r=s;
+    while(r.length>220){let i=r.lastIndexOf(' ',220);if(i<50)i=220;out.push(r.slice(0,i));r=r.slice(i)}
+    cur+=r+' ';
+  }
+  if(cur.trim())out.push(cur.trim());
+  return out;
+}
+function speak(t){
+  return new Promise(res=>{
+    const u=new SpeechSynthesisUtterance(t),l=langOf(t),v=voiceFor(l);
+    if(v)u.voice=v;
+    u.lang=v?v.lang:(l==='ar'?'ar-SA':'en-US');
+    u.rate=Number($('speed').value);
+    u.onend=()=>res('ok');
+    u.onerror=e=>res(e.error==='language-unavailable'?'nolang':'err');
+    speechSynthesis.speak(u);
+  });
+}
+async function run(){
+  if(!pdf)return alert('اختر ملف PDF أولاً');
+  const my=++token;playing=true;
+  try{lock=await navigator.wakeLock.request('screen')}catch(e){}
+  try{
+    while(playing&&my===token){
+      if(ci>=chunks.length){
+        let t;
+        if(textPage===page&&$('text').value.trim())t=$('text').value.trim();
+        else{
+          setStatus('صفحة '+page+' / '+pdf.numPages+': تجهيز النص…');
+          t=await pageTextCached(page,false);if(my!==token)return;
+          $('text').value=t;textPage=page;
+        }
+        chunks=split(t);ci=0;
+        if(!chunks.length){
+          if(!$('auto').checked||page>=pdf.numPages){playing=false;setStatus('مفيش نص في الصفحة دي');return}
+          page++;showPage(false);continue;
+        }
+        if($('auto').checked&&page<pdf.numPages)pageTextCached(page+1,true).catch(()=>{});
+      }
+      setStatus('جاري القراءة: صفحة '+page+' / '+pdf.numPages);
+      const r=await speak(chunks[ci]);if(my!==token)return;
+      if(r==='nolang'){pause();setStatus('صوت اللغة دي مش متثبت. نزّله من إعدادات Text-to-speech في التليفون');return}
+      ci++;
+      if(ci>=chunks.length){
+        chunks=[];ci=0;
+        if(!$('auto').checked||page>=pdf.numPages){playing=false;setStatus('انتهت القراءة');return}
+        page++;showPage(false);
+      }
+    }
+  }catch(e){setStatus('حصل خطأ: '+e.message);console.error(e);playing=false}
+  finally{if(!playing&&lock){lock.release();lock=null}}
+}
+function pause(){
+  playing=false;token++;speechSynthesis.cancel();
+  if(pdf)setStatus('متوقف عند صفحة '+page);
+  if(lock){lock.release();lock=null}
+}
+$('read').onclick=run;
+$('pause').onclick=pause;
+$('stop').onclick=()=>{pause();chunks=[];ci=0;setStatus('تم الإيقاف')};
+speechSynthesis.getVoices();
 </script>
-
 </body>
 </html>
