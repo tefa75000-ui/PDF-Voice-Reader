@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PDF Voice Reader</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2457a7">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
@@ -218,91 +220,4 @@ $('ocr').onclick=async()=>{
     setStatus(t?'تم استخراج النص من الصورة':'الـ OCR ما طلعش نص. جرّب تغيير إعدادات التحسين');
   }catch(e){setOcr('حدث خطأ أثناء OCR');console.error(e)}
 };
-async function go(d){
-  if(!pdf)return;
-  pause();
-  page=Math.min(Math.max(page+d,1),pdf.numPages);
-  chunks=[];ci=0;textPage=0;$('text').value='';
-  await showPage(true);
-}
-$('next').onclick=()=>go(1);
-$('previous').onclick=()=>go(-1);
-
-/* ---------- القراءة الصوتية ---------- */
-function langOf(t){
-  const v=$('language').value;if(v!=='auto')return v;
-  const ar=(t.match(/[\u0600-\u06FF]/g)||[]).length,all=(t.match(/[A-Za-z\u0600-\u06FF]/g)||[]).length||1;
-  return ar/all>.5?'ar':'en';
-}
-function voiceFor(l){
-  const vs=speechSynthesis.getVoices();
-  return vs.find(v=>l==='ar'&&/^ar-EG/i.test(v.lang))||vs.find(v=>v.lang.toLowerCase().startsWith(l))||null;
-}
-function split(t){
-  const out=[];let cur='';
-  for(const s of t.split(/(?<=[.!?؟…])\s+/)){
-    if((cur+s).length>220&&cur){out.push(cur.trim());cur=''}
-    let r=s;
-    while(r.length>220){let i=r.lastIndexOf(' ',220);if(i<50)i=220;out.push(r.slice(0,i));r=r.slice(i)}
-    cur+=r+' ';
-  }
-  if(cur.trim())out.push(cur.trim());
-  return out;
-}
-function speak(t){
-  return new Promise(res=>{
-    const u=new SpeechSynthesisUtterance(t),l=langOf(t),v=voiceFor(l);
-    if(v)u.voice=v;
-    u.lang=v?v.lang:(l==='ar'?'ar-SA':'en-US');
-    u.rate=Number($('speed').value);
-    u.onend=()=>res('ok');
-    u.onerror=e=>res(e.error==='language-unavailable'?'nolang':'err');
-    speechSynthesis.speak(u);
-  });
-}
-async function run(){
-  if(!pdf)return alert('اختر ملف PDF أولاً');
-  const my=++token;playing=true;
-  try{lock=await navigator.wakeLock.request('screen')}catch(e){}
-  try{
-    while(playing&&my===token){
-      if(ci>=chunks.length){
-        let t;
-        if(textPage===page&&$('text').value.trim())t=$('text').value.trim();
-        else{
-          setStatus('صفحة '+page+' / '+pdf.numPages+': تجهيز النص…');
-          t=await pageTextCached(page,false);if(my!==token)return;
-          $('text').value=t;textPage=page;
-        }
-        chunks=split(t);ci=0;
-        if(!chunks.length){
-          if(!$('auto').checked||page>=pdf.numPages){playing=false;setStatus('مفيش نص في الصفحة دي');return}
-          page++;showPage(false);continue;
-        }
-        if($('auto').checked&&page<pdf.numPages)pageTextCached(page+1,true).catch(()=>{});
-      }
-      setStatus('جاري القراءة: صفحة '+page+' / '+pdf.numPages);
-      const r=await speak(chunks[ci]);if(my!==token)return;
-      if(r==='nolang'){pause();setStatus('صوت اللغة دي مش متثبت. نزّله من إعدادات Text-to-speech في التليفون');return}
-      ci++;
-      if(ci>=chunks.length){
-        chunks=[];ci=0;
-        if(!$('auto').checked||page>=pdf.numPages){playing=false;setStatus('انتهت القراءة');return}
-        page++;showPage(false);
-      }
-    }
-  }catch(e){setStatus('حصل خطأ: '+e.message);console.error(e);playing=false}
-  finally{if(!playing&&lock){lock.release();lock=null}}
-}
-function pause(){
-  playing=false;token++;speechSynthesis.cancel();
-  if(pdf)setStatus('متوقف عند صفحة '+page);
-  if(lock){lock.release();lock=null}
-}
-$('read').onclick=run;
-$('pause').onclick=pause;
-$('stop').onclick=()=>{pause();chunks=[];ci=0;setStatus('تم الإيقاف')};
-speechSynthesis.getVoices();
-</script>
-</body>
-</html>
+async fu
